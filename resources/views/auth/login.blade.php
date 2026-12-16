@@ -69,7 +69,7 @@
                 <div class="input-group input-group-merge">
                   <input type="password" id="password" class="form-control @error('password') is-invalid @enderror"
                     name="password" placeholder="Masukkan kata sandi" autocomplete="current-password" required>
-                  <button class="input-group-text cursor-pointer" id="toggle-password" type="button" aria-label="Tampilkan kata sandi">
+                  <button class="input-group-text cursor-pointer" id="toggle-password" type="button" aria-label="Tampilkan kata sandi" aria-controls="password" aria-pressed="false">
                     <i class="bx bx-hide" aria-hidden="true"></i>
                   </button>
                 </div>
@@ -95,22 +95,6 @@
 
   <script src="{{ asset('assets/vendor/libs/jquery/jquery.js') }}"></script>
   <script src="{{ asset('assets/vendor/js/bootstrap.js') }}"></script>
-  <script>
-    document.querySelectorAll('.pos-role-choice input').forEach((input) => {
-      input.addEventListener('change', () => {
-        document.querySelectorAll('.pos-role-choice').forEach((choice) => choice.classList.remove('is-selected'));
-        input.closest('.pos-role-choice').classList.add('is-selected');
-      });
-    });
-    document.getElementById('toggle-password')?.addEventListener('click', function () {
-      const input = document.getElementById('password');
-      const icon = this.querySelector('i');
-      const isHidden = input.type === 'password';
-      input.type = isHidden ? 'text' : 'password';
-      icon.classList.toggle('bx-hide', !isHidden);
-      icon.classList.toggle('bx-show', isHidden);
-      this.setAttribute('aria-label', isHidden ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi');
-    });
-  </script>
+  <script src="{{ asset('assets/js/login.js') }}?v={{ filemtime(public_path('assets/js/login.js')) }}"></script>
 </body>
 </html>

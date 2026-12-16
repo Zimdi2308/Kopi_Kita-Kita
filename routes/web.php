@@ -37,6 +37,8 @@ Route::middleware('auth')->group(function () {
         Route::delete('/admin/master/{resource}/{id}', [CatalogController::class, 'destroy'])->name('catalog.destroy');
         Route::get('/admin/restock', [PurchaseController::class, 'index'])->name('purchases.index');
         Route::post('/admin/restock', [PurchaseController::class, 'store'])->name('purchases.store');
+        Route::put('/admin/restock/{purchase}', [PurchaseController::class, 'update'])->name('purchases.update');
+        Route::delete('/admin/restock/{purchase}', [PurchaseController::class, 'destroy'])->name('purchases.destroy');
         Route::get('/admin/reports', [ReportController::class, 'index'])->name('reports.index');
         Route::get('/admin/reports/export', [ReportController::class, 'export'])->name('reports.export');
     });
