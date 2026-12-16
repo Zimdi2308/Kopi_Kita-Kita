@@ -99,7 +99,10 @@
                             <li id="pos-cart-empty">Pilih menu untuk mulai membuat pesanan.</li>
                         </ul>
                         <div class="d-flex justify-content-between align-items-end border-top pt-3 mb-3">
-                            <span class="text-muted">Total pesanan</span>
+                            <div>
+                                <span class="text-muted d-block">Total pesanan</span>
+                                <small class="text-muted"><i class="bx bx-money me-1"></i>Pembayaran tunai di kasir</small>
+                            </div>
                             <strong id="pos-cart-total" class="fs-5">Rp 0</strong>
                         </div>
                         <button id="pos-submit" type="submit" class="btn btn-primary w-100" disabled>
