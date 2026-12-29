@@ -60,11 +60,13 @@ class CatalogController extends Controller
                 'title' => 'Supplier', 'model' => Supplier::class,
                 'fields' => [
                     ['key' => 'name', 'label' => 'Nama supplier', 'type' => 'text'],
+                    ['key' => 'contact_person', 'label' => 'Nama kontak', 'type' => 'text'],
                     ['key' => 'phone', 'label' => 'Nomor telepon', 'type' => 'text'],
+                    ['key' => 'email', 'label' => 'Email', 'type' => 'email'],
                     ['key' => 'address', 'label' => 'Alamat', 'type' => 'textarea'],
                 ],
-                'columns' => [['key' => 'name', 'label' => 'Supplier'], ['key' => 'phone', 'label' => 'Telepon'], ['key' => 'address', 'label' => 'Alamat']],
-                'unique' => [],
+                'columns' => [['key' => 'name', 'label' => 'Supplier', 'format' => 'supplier'], ['key' => 'phone', 'label' => 'Kontak', 'format' => 'supplier_contact'], ['key' => 'address', 'label' => 'Alamat'], ['key' => 'purchases_count', 'label' => 'Pembelian', 'format' => 'count']],
+                'unique' => ['name' => 'suppliers'],
             ],
             'tables' => [
                 'title' => 'Meja & QR', 'model' => DiningTable::class,
@@ -109,16 +111,26 @@ class CatalogController extends Controller
         return match ($resource) {
             'menus' => $query->with('category')->withCount('ingredients'),
             'recipes' => $query->with(['menu', 'ingredient']),
+            'suppliers' => $query->withCount('purchases'),
             default => $query,
         };
     }
 
-    public function index(string $resource): View
+    public function index(Request $request, string $resource): View
     {
         $config = $this->config($resource);
+        $query = $this->query($resource, $config);
+        $search = $resource === 'suppliers' ? trim((string) $request->query('search', '')) : '';
+        if ($search !== '') {
+            $query->where(function (Builder $query) use ($search) {
+                foreach (['name', 'contact_person', 'phone', 'email', 'address'] as $column) {
+                    $query->orWhere($column, 'like', '%'.$search.'%');
+                }
+            });
+        }
         return view('admin.catalog.index', [
             'resource' => $resource, 'config' => $config,
-            'items' => $this->query($resource, $config)->latest('id')->paginate(15),
+            'items' => $query->latest('id')->paginate(15)->withQueryString(), 'search' => $search,
         ]);
     }
 
@@ -158,13 +170,16 @@ class CatalogController extends Controller
             $base = match ($field['type']) {
                 'select' => ['required', 'string'],
                 'number' => ['required', 'numeric', 'min:0'],
-                'email' => ['required', 'email', 'max:255'],
+                'email' => [$resource === 'suppliers' ? 'nullable' : 'required', 'email', 'max:255'],
                 'password' => [$record ? 'nullable' : 'required', 'string', 'min:8'],
                 'checkbox' => ['nullable', 'boolean'],
                 default => [in_array($key, ['name', 'table_number'], true) ? 'required' : 'nullable', 'string', 'max:255'],
             };
             if (isset($config['unique'][$key])) {
                 $base[] = Rule::unique($config['unique'][$key], $key)->ignore($record?->getKey());
+            }
+            if ($resource === 'suppliers' && $key === 'phone') {
+                $base = ['nullable', 'string', 'max:30'];
             }
             if ($resource === 'tables' && $key === 'status') {
                 $base = ['required', Rule::in(['available', 'occupied'])];

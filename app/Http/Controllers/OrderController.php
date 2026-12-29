@@ -6,6 +6,7 @@ use App\Models\DiningTable;
 use App\Models\Menu;
 use App\Models\Order;
 use App\Services\OrderService;
+use App\Support\BusinessTime;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -96,7 +97,7 @@ class OrderController extends Controller
         $order = $orders->createPending([
             'table_id' => $table->id,
             'customer_name' => $data['customer_name'] ?: 'Pelanggan Meja '.$table->table_number,
-            'order_code' => 'KK'.now()->format('ymdHis').Str::upper(Str::random(4)),
+            'order_code' => 'KK'.BusinessTime::now()->format('ymdHis').Str::upper(Str::random(4)),
             'source' => 'qr',
             'order_status' => 'menunggu_pembayaran',
             'payment_method' => $data['payment_method'],
@@ -121,7 +122,7 @@ class OrderController extends Controller
     public function cashierOrders(): View
     {
         return view('cashier.orders', [
-            'pendingOrders' => Order::with(['table', 'items.menu'])->where('payment_status', 'pending')->latest()->get(),
+            'pendingOrders' => Order::with(['table', 'items.menu'])->where('payment_status', 'pending')->where('payment_method', 'cash')->latest()->get(),
             'recentOrders' => Order::with(['table', 'items.menu'])->where('payment_status', 'paid')->latest()->limit(15)->get(),
         ]);
     }
@@ -130,7 +131,8 @@ class OrderController extends Controller
     {
         abort_unless($order->payment_status === 'pending' && $order->payment_method === 'cash', 422);
         $orders->markPaid($order, 'cash', 'CASH-'.$order->order_code);
-        return redirect()->route('cashier.receipt', $order)->with('success', 'Pembayaran diterima, stok bahan dipotong.');
+        return redirect()->route('cashier.orders')->with('receipt_order_id', $order->id)
+            ->with('success', 'Pembayaran diterima. Pesanan masuk ke antrean dapur.');
     }
 
     public function pos(): View
@@ -157,7 +159,7 @@ class OrderController extends Controller
                 return back()->withInput()->with('error', 'Atur resep bahan untuk '.$menu->name.' sebelum menjual menu ini.');
             }
         }
-        $code = 'POS'.now()->format('ymdHis').Str::upper(Str::random(4));
+        $code = 'POS'.BusinessTime::now()->format('ymdHis').Str::upper(Str::random(4));
         $orders->assertAvailable($data['items']);
         $order = $orders->createPaid([
             'table_id' => $data['table_id'] ?? null,
@@ -170,7 +172,8 @@ class OrderController extends Controller
         if (! empty($data['table_id'])) {
             DiningTable::whereKey($data['table_id'])->update(['status' => 'occupied']);
         }
-        return redirect()->route('cashier.receipt', $order)->with('success', 'Transaksi POS tersimpan.');
+        return redirect()->route('cashier.orders')->with('receipt_order_id', $order->id)
+            ->with('success', 'Pembayaran tunai berhasil. Pesanan POS sudah tercatat dan masuk ke antrean dapur.');
     }
 
     public function receipt(Order $order): View

@@ -17,6 +17,7 @@ class PurchaseController extends Controller
     {
         return view('admin.purchases.index', [
             'ingredients' => Ingredient::orderBy('name')->get(),
+            'suppliers' => Supplier::orderBy('name')->get(),
             'purchases' => Purchase::with(['supplier', 'user', 'details.ingredient'])->latest()->limit(20)->get(),
         ]);
     }
@@ -24,7 +25,7 @@ class PurchaseController extends Controller
     public function store(Request $request): RedirectResponse
     {
         $data = $request->validate([
-            'supplier' => ['required', 'string', 'max:255'],
+            'supplier_id' => ['required', 'integer', 'exists:suppliers,id'],
             'purchase_date' => ['required', 'date'],
             'note' => ['nullable', 'string', 'max:1000'],
             'items' => ['required', 'array', 'min:1'],
@@ -35,9 +36,8 @@ class PurchaseController extends Controller
 
         DB::transaction(function () use ($data) {
             $total = collect($data['items'])->sum(fn ($item) => (float) $item['qty'] * (float) $item['buy_price']);
-            $supplier = Supplier::firstOrCreate(['name' => trim($data['supplier'])]);
             $purchase = Purchase::create([
-                'supplier_id' => $supplier->id, 'user_id' => auth()->id(),
+                'supplier_id' => $data['supplier_id'], 'user_id' => auth()->id(),
                 'purchase_date' => $data['purchase_date'], 'note' => $data['note'] ?? null,
                 'total_amount' => $total,
             ]);
@@ -58,7 +58,7 @@ class PurchaseController extends Controller
     public function update(Request $request, Purchase $purchase): RedirectResponse
     {
         $data = $request->validate([
-            'supplier' => ['required', 'string', 'max:255'],
+            'supplier_id' => ['required', 'integer', 'exists:suppliers,id'],
             'purchase_date' => ['required', 'date'],
             'note' => ['nullable', 'string', 'max:1000'],
             'items' => ['required', 'array', 'min:1'],
@@ -92,9 +92,8 @@ class PurchaseController extends Controller
             }
 
             $total = collect($data['items'])->sum(fn ($item) => (float) $item['qty'] * (float) $item['buy_price']);
-            $supplier = Supplier::firstOrCreate(['name' => trim($data['supplier'])]);
             $lockedPurchase->update([
-                'supplier_id' => $supplier->id,
+                'supplier_id' => $data['supplier_id'],
                 'purchase_date' => $data['purchase_date'],
                 'note' => $data['note'] ?? null,
                 'total_amount' => $total,

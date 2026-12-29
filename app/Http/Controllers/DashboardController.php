@@ -9,6 +9,7 @@ use App\Models\Menu;
 use App\Models\Order;
 use App\Models\Supplier;
 use App\Models\User;
+use App\Support\BusinessTime;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
@@ -24,11 +25,12 @@ class DashboardController extends Controller
             return redirect()->route('kitchen.orders');
         }
 
-        $today = now()->toDateString();
-        $sales = Order::query()->where('payment_status', 'paid')->whereDate('created_at', $today);
+        $today = BusinessTime::now()->toDateString();
+        [$start, $end] = BusinessTime::utcRange($today, $today);
+        $sales = Order::query()->where('payment_status', 'paid')->where('created_at', '>=', $start)->where('created_at', '<', $end);
         $topMenus = DB::table('order_items')->join('menus', 'menus.id', '=', 'order_items.menu_id')
             ->join('orders', 'orders.id', '=', 'order_items.order_id')
-            ->where('orders.payment_status', 'paid')->whereDate('orders.created_at', $today)
+            ->where('orders.payment_status', 'paid')->where('orders.created_at', '>=', $start)->where('orders.created_at', '<', $end)
             ->select('menus.name', DB::raw('SUM(order_items.qty) as quantity'))
             ->groupBy('menus.id', 'menus.name')->orderByDesc('quantity')->limit(5)->get();
 

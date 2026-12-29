@@ -13,7 +13,17 @@
   @if($resource === 'recipes')<div class="alert alert-warning mt-3 mb-0"><i class="bx bx-bulb me-1"></i>Resep dipakai untuk menghitung potongan bahan saat pembayaran berhasil.</div>@endif
   @if($resource === 'ingredients')<div class="alert alert-warning mt-3 mb-0"><i class="bx bx-package me-1"></i>Catat pembelian lewat menu Restock agar stok dan riwayat supplier tetap sinkron.</div>@endif
   </div>
-  <div class="col-xl-8"><div class="card"><div class="table-responsive"><table class="table table-hover align-middle mb-0">
+  <div class="col-xl-8"><div class="card">
+  @if($resource === 'suppliers')
+    <div class="card-header">
+      <form method="GET" action="{{ route('catalog.index', $resource) }}" class="d-flex gap-2">
+        <input type="search" name="search" class="form-control" value="{{ $search }}" placeholder="Cari supplier atau kontak" aria-label="Cari supplier">
+        <button class="btn btn-outline-primary" type="submit">Cari</button>
+        @if($search !== '')<a class="btn btn-outline-secondary" href="{{ route('catalog.index', $resource) }}">Reset</a>@endif
+      </form>
+    </div>
+  @endif
+  <div class="table-responsive"><table class="table table-hover align-middle mb-0">
     <thead><tr>@foreach($config['columns'] as $column)<th>{{ $column['label'] }}</th>@endforeach<th class="text-end">Aksi</th></tr></thead>
     <tbody>
     @forelse($items as $item)
@@ -21,7 +31,12 @@
         @foreach($config['columns'] as $column)
           @php($value = data_get($item, $column['key']))
           <td>
-            @if(($column['format'] ?? '') === 'money')<strong>Rp {{ number_format((float)$value,0,',','.') }}</strong>
+            @if(($column['format'] ?? '') === 'supplier')
+              <strong class="d-block">{{ $value }}</strong><span class="small text-muted">{{ $item->contact_person ?: 'Kontak belum diisi' }}</span>
+            @elseif(($column['format'] ?? '') === 'supplier_contact')
+              <span class="d-block">{{ $value ?: '—' }}</span><span class="small text-muted">{{ $item->email ?: 'Email belum diisi' }}</span>
+            @elseif(($column['format'] ?? '') === 'count')<span class="badge bg-label-primary">{{ $value }}</span>
+            @elseif(($column['format'] ?? '') === 'money')<strong>Rp {{ number_format((float)$value,0,',','.') }}</strong>
             @elseif(($column['format'] ?? '') === 'availability')<span class="badge bg-label-{{ $value ? 'success' : 'secondary' }}">{{ $value ? 'Tersedia' : 'Disembunyikan' }}</span>
             @elseif(($column['format'] ?? '') === 'stock')<span class="badge bg-label-{{ (float)$value <= (float)$item->min_stock ? 'danger' : 'success' }}">{{ (float)$value <= (float)$item->min_stock ? 'Perlu restock' : 'Aman' }}</span>
             @elseif($resource === 'tables' && $column['key'] === 'qr_token')

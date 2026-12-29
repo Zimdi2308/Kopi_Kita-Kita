@@ -18,6 +18,11 @@ class Order extends Model
         return ['total_amount' => 'decimal:2'];
     }
 
+    public function localCreatedAt()
+    {
+        return $this->created_at?->copy()->setTimezone(config('app.display_timezone'));
+    }
+
     public function table(): BelongsTo
     {
         return $this->belongsTo(DiningTable::class, 'table_id');

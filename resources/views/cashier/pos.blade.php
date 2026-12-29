@@ -7,6 +7,9 @@
 <style>
     .pos-cart-panel { position: sticky; top: 1rem; }
     .pos-cart-items { max-height: min(34vh, 320px); overflow: auto; }
+    .pos-menu-card.is-selected { border: 1px solid var(--bs-primary); }
+    .pos-menu-select { display: flex; align-items: center; gap: .4rem; }
+    .pos-menu-select .form-check { margin-bottom: 0; }
     @media (max-width: 991.98px) {
         .pos-cart-column { order: -1; }
         .pos-cart-panel { position: static; }
@@ -21,11 +24,11 @@
     <p class="text-muted mb-0">Pilih menu dan jumlah, konfirmasi pembayaran tunai, lalu cetak struk.</p>
 </div>
 
-<form action="{{ route('cashier.pos.store') }}" method="POST">
+<form id="pos-order-form" action="{{ route('cashier.pos.store') }}" method="POST">
     @csrf
 
     <section class="card mb-4" aria-labelledby="pos-order-details-title">
-        <div class="card-header pb-0">
+        <div class="card-header">
             <h5 class="card-title mb-1" id="pos-order-details-title">Informasi pesanan</h5>
             <p class="text-muted mb-0">Meja dan nama pelanggan bersifat opsional.</p>
         </div>
@@ -34,7 +37,7 @@
                 <div class="col-12 col-md-6">
                     <label for="pos-table" class="form-label">Meja</label>
                     <select id="pos-table" name="table_id" class="form-select">
-                        <option value="">Walk-in / Bawa pulang</option>
+                        <option value="">Walk-in / Take Home</option>
                         @foreach ($tables as $table)
                             <option value="{{ $table->id }}" @selected(old('table_id') == $table->id)>Meja {{ $table->table_number }}</option>
                         @endforeach
@@ -61,8 +64,11 @@
                                         <h5 class="mb-1">{{ $menu->name }}</h5>
                                         <div class="fw-semibold text-primary">Rp {{ number_format($menu->price, 0, ',', '.') }}</div>
                                     </div>
-                                    <div class="form-check form-switch flex-shrink-0">
-                                        <input class="form-check-input pos-menu-toggle" type="checkbox" id="menu-{{ $menu->id }}" @checked(old("items.$index.menu_id") == $menu->id) aria-label="Pilih {{ $menu->name }}">
+                                    <div class="pos-menu-select flex-shrink-0">
+                                        <label class="small text-muted" for="menu-{{ $menu->id }}">Pilih</label>
+                                        <div class="form-check form-switch">
+                                            <input class="form-check-input pos-menu-toggle" type="checkbox" id="menu-{{ $menu->id }}" @checked(old("items.$index.menu_id") == $menu->id) aria-label="Pilih {{ $menu->name }}">
+                                        </div>
                                     </div>
                                 </div>
                                 <input type="hidden" name="items[{{ $index }}][menu_id]" value="{{ $menu->id }}" @disabled(old("items.$index.menu_id") != $menu->id)>
@@ -88,13 +94,16 @@
         @if ($menus->isNotEmpty())
             <div class="col-12 col-lg-4 pos-cart-column">
                 <section class="card pos-cart-panel" aria-labelledby="pos-cart-title">
-                    <div class="card-header pb-0">
+                    <div class="card-header">
                         <div class="d-flex align-items-baseline gap-2">
                             <h5 id="pos-cart-title" class="mb-0">Keranjang</h5>
                             <span class="text-muted small"><span id="pos-cart-count">0</span> item</span>
                         </div>
                     </div>
                     <div class="card-body">
+                        @error('items')
+                            <div class="alert alert-warning py-2" role="alert">{{ $message }}</div>
+                        @enderror
                         <ul id="pos-cart-items" class="list-unstyled pos-cart-items mb-3 small text-muted" aria-live="polite">
                             <li id="pos-cart-empty">Pilih menu untuk mulai membuat pesanan.</li>
                         </ul>
@@ -106,8 +115,9 @@
                             <strong id="pos-cart-total" class="fs-5">Rp 0</strong>
                         </div>
                         <button id="pos-submit" type="submit" class="btn btn-primary w-100" disabled>
-                            <i class="bx bx-check-circle me-1"></i>Bayar tunai
+                            <i class="bx bx-check-circle me-1"></i>Bayar tunai &amp; simpan
                         </button>
+                        <p class="small text-muted mt-2 mb-0">Pesanan langsung masuk ke antrean dapur setelah tersimpan.</p>
                     </div>
                 </section>
             </div>
@@ -154,6 +164,7 @@
             function syncMenuFields() {
                 const card = this.closest('.pos-menu-card');
                 const enabled = this.checked;
+                card.classList.toggle('is-selected', enabled);
                 card.querySelectorAll('.pos-menu-field, input[type="hidden"]').forEach(function (input) {
                     input.disabled = !enabled;
                 });
@@ -167,6 +178,19 @@
             if (toggle.checked) syncMenuFields.call(toggle);
         });
         refreshCart();
+
+        const orderForm = document.getElementById('pos-order-form');
+        const submitLabel = submitButton.innerHTML;
+        orderForm.addEventListener('submit', function () {
+            submitButton.disabled = true;
+            submitButton.textContent = 'Menyimpan pembayaran…';
+        });
+        window.addEventListener('pageshow', function (event) {
+            if (event.persisted) {
+                submitButton.innerHTML = submitLabel;
+                refreshCart();
+            }
+        });
     }
 </script>
 @endpush
